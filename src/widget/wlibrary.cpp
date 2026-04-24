@@ -2,19 +2,30 @@
 
 #include <QKeyEvent>
 #include <QtDebug>
+#include <QVBoxLayout>
 
 #include "library/libraryview.h"
 #include "moc_wlibrary.cpp"
 #include "skin/legacy/skincontext.h"
 #include "util/math.h"
 #include "widget/wtracktableview.h"
+#include "widget/wplaylistdashboard.h"
 
 WLibrary::WLibrary(QWidget* parent)
-        : QStackedWidget(parent),
+        : QWidget(parent),
           WBaseWidget(this),
           m_mutex(QT_RECURSIVE_MUTEX_INIT),
           m_trackTableBackgroundColorOpacity(kDefaultTrackTableBackgroundColorOpacity),
           m_bShowButtonText(true) {
+    auto* pLayout = new QVBoxLayout(this);
+    pLayout->setContentsMargins(0, 0, 0, 0);
+    pLayout->setSpacing(0);
+
+    m_pStack = new QStackedWidget(this);
+    m_pPlaylistDashboard = new WPlaylistDashboard(this);
+
+    pLayout->addWidget(m_pStack);
+    pLayout->addWidget(m_pPlaylistDashboard);
 }
 
 void WLibrary::setup(const QDomNode& node, const SkinContext& context) {
@@ -35,7 +46,6 @@ void WLibrary::setup(const QDomNode& node, const SkinContext& context) {
 }
 
 bool WLibrary::registerView(const QString& name, QWidget* pView) {
-    //qDebug() << "WLibrary::registerView" << name;
     const auto lock = lockMutex(&m_mutex);
     if (m_viewMap.contains(name)) {
         return false;
@@ -46,14 +56,13 @@ bool WLibrary::registerView(const QString& name, QWidget* pView) {
                  << "Ignoring.";
         return false;
     }
-    addWidget(pView);
+    m_pStack->addWidget(pView);
     m_viewMap[name] = pView;
     return true;
 }
 
 void WLibrary::switchToView(const QString& name) {
     const auto lock = lockMutex(&m_mutex);
-    //qDebug() << "WLibrary::switchToView" << name;
 
     QWidget* pWidget = m_viewMap.value(name, nullptr);
     if (pWidget != nullptr) {
@@ -64,14 +73,13 @@ void WLibrary::switchToView(const QString& name) {
                      << "Ignoring.";
             return;
         }
-        if (currentWidget() != pWidget) {
+        if (m_pStack->currentWidget() != pWidget) {
             LibraryView* pOldLibraryView = dynamic_cast<LibraryView*>(
-                    currentWidget());
+                    m_pStack->currentWidget());
             if (pOldLibraryView) {
                 pOldLibraryView->saveCurrentViewState();
             }
-            //qDebug() << "WLibrary::setCurrentWidget" << name;
-            setCurrentWidget(pWidget);
+            m_pStack->setCurrentWidget(pWidget);
             pLibraryView->onShow();
             pLibraryView->restoreCurrentViewState();
         }
@@ -79,7 +87,7 @@ void WLibrary::switchToView(const QString& name) {
 }
 
 void WLibrary::pasteFromSidebar() {
-    QWidget* pCurrent = currentWidget();
+    QWidget* pCurrent = m_pStack->currentWidget();
     LibraryView* pView = dynamic_cast<LibraryView*>(pCurrent);
     if (pView) {
         pView->pasteFromSidebar();
@@ -88,7 +96,7 @@ void WLibrary::pasteFromSidebar() {
 
 void WLibrary::search(const QString& name) {
     auto lock = lockMutex(&m_mutex);
-    QWidget* pCurrent = currentWidget();
+    QWidget* pCurrent = m_pStack->currentWidget();
     LibraryView* pView = dynamic_cast<LibraryView*>(pCurrent);
     if (pView == nullptr) {
         qDebug() << "WARNING: Attempted to search in view" << name << "with WLibrary "
@@ -100,22 +108,20 @@ void WLibrary::search(const QString& name) {
 }
 
 LibraryView* WLibrary::getActiveView() const {
-    return dynamic_cast<LibraryView*>(currentWidget());
+    return dynamic_cast<LibraryView*>(m_pStack->currentWidget());
 }
 
 WTrackTableView* WLibrary::getCurrentTrackTableView() const {
-    QWidget* pCurrent = currentWidget();
+    QWidget* pCurrent = m_pStack->currentWidget();
+    if (!pCurrent) return nullptr;
     WTrackTableView* pTracksView = qobject_cast<WTrackTableView*>(pCurrent);
     if (!pTracksView) {
-        // This view is not a tracks view, but possibly a special library view
-        // with a controls row and a track view (DlgAutoDJ, DlgRecording etc.)?
         pTracksView = pCurrent->findChild<WTrackTableView*>();
     }
-    return pTracksView; // might still be nullptr
+    return pTracksView;
 }
 
 bool WLibrary::isTrackInCurrentView(const TrackId& trackId) {
-    // qDebug() << "WLibrary::isTrackInCurrentView" << trackId;
     VERIFY_OR_DEBUG_ASSERT(trackId.isValid()) {
         return false;
     }
@@ -128,7 +134,6 @@ bool WLibrary::isTrackInCurrentView(const TrackId& trackId) {
 }
 
 void WLibrary::slotSelectTrackInActiveTrackView(const TrackId& trackId) {
-    // qDebug() << "WLibrary::slotSelectTrackInActiveTrackView" << trackId;
     if (!trackId.isValid()) {
         return;
     }
@@ -162,12 +167,12 @@ bool WLibrary::event(QEvent* pEvent) {
     if (pEvent->type() == QEvent::ToolTip) {
         updateTooltip();
     }
-    return QStackedWidget::event(pEvent);
+    return QWidget::event(pEvent);
 }
 
 void WLibrary::keyPressEvent(QKeyEvent* pEvent) {
     if (pEvent->key() == Qt::Key_Left && pEvent->modifiers() & Qt::ControlModifier) {
         emit setLibraryFocus(FocusWidget::Sidebar);
     }
-    QStackedWidget::keyPressEvent(pEvent);
+    QWidget::keyPressEvent(pEvent);
 }

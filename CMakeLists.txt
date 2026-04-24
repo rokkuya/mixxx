@@ -1740,6 +1740,9 @@ add_library(
   src/widget/wbeatspinbox.cpp
   src/widget/wbpmeditor.cpp
   src/widget/wbpmhistogram.cpp
+  src/widget/wplayliststats.cpp
+  src/widget/wautodjrecommendations.cpp
+  src/widget/wplaylistdashboard.cpp
   src/widget/wcollapsiblegroupbox.cpp
   src/widget/wcolorpicker.cpp
   src/widget/wcolorpickeraction.cpp

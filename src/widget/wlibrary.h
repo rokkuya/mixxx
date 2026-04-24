@@ -16,8 +16,9 @@ class WTrackTableView;
 class TrackId;
 class QDomNode;
 class SkinContext;
+class WPlaylistDashboard;
 
-class WLibrary : public QStackedWidget, public WBaseWidget {
+class WLibrary : public QWidget, public WBaseWidget {
     Q_OBJECT
   public:
     explicit WLibrary(QWidget* parent);
@@ -34,6 +35,15 @@ class WLibrary : public QStackedWidget, public WBaseWidget {
 
     LibraryView* getActiveView() const;
     WTrackTableView* getCurrentTrackTableView() const;
+
+    QWidget* currentWidget() const {
+        return m_pStack->currentWidget();
+    }
+
+    WPlaylistDashboard* getPlaylistDashboard() const {
+        return m_pPlaylistDashboard;
+    }
+
     // This returns true if the current view is or has a WTracksTableView and
     // contains trackId, otherwise false.
     // This is primarily used to disable the "Select track in library" track menu action
@@ -80,6 +90,8 @@ class WLibrary : public QStackedWidget, public WBaseWidget {
 
   private:
     QT_RECURSIVE_MUTEX m_mutex;
+    QStackedWidget* m_pStack;
+    WPlaylistDashboard* m_pPlaylistDashboard;
     QMap<QString, QWidget*> m_viewMap;
     double m_trackTableBackgroundColorOpacity;
     bool m_bShowButtonText;

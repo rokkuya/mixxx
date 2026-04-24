@@ -440,6 +440,10 @@ void Library::bindLibraryWidget(
             &WTrackTableView::trackSelected,
             this,
             &Library::trackSelected);
+    connect(this,
+            &Library::selectTracksByBpm,
+            pTrackTableView,
+            &WTrackTableView::slotSelectTracksByBpm);
 
     connect(this,
             &Library::setTrackTableFont,

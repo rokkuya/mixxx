@@ -66,6 +66,7 @@ class WTrackTableView : public WLibraryTableView {
     void addToAutoDJTop();
     void addToAutoDJReplace();
     void selectTrack(const TrackId&);
+    void slotSelectTracksByBpm(int bpm);
 
     void removeSelectedTracks();
     void cutSelectedTracks();

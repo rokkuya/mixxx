@@ -17,6 +17,8 @@ class GuiTick;
 class LaunchImage;
 class VisualsManager;
 class WMainMenuBar;
+class WPlaylistDashboard;
+class QDockWidget;
 struct LibraryScanResultSummary;
 
 namespace mixxx {
@@ -75,6 +77,10 @@ class MixxxMainWindow : public QMainWindow {
     void slotDeveloperToolsClosed();
 
     void slotUpdateWindowTitle(TrackPointer pTrack);
+    void slotTrackSelected(TrackPointer pTrack);
+    void slotSkinLoaded();
+    void slotQueueTrackInAutoDj(TrackId trackId);
+    void slotTogglePlaylistDashboard(bool show);
 
     /// warn the user when inputs are not configured.
     void slotNoMicrophoneInputConfigured();
@@ -160,6 +166,9 @@ class MixxxMainWindow : public QMainWindow {
     mixxx::preferences::Tooltips m_toolTipsCfg;
 
     mixxx::preferences::ScreenSaver m_inhibitScreensaver;
+
+    QDockWidget* m_pBpmHistogramDock;
+    WPlaylistDashboard* m_pPlaylistDashboard;
 
     QSet<ControlObject*> m_skinCreatedControls;
 };

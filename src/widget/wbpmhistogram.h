@@ -14,9 +14,16 @@ class WBpmHistogram : public QWidget {
     void setTrackModel(QAbstractItemModel* pModel);
     void setMinimized(bool minimized);
 
+  signals:
+    void bucketClicked(int bpm);
+
+  public slots:
+    void setHighlightBpm(double bpm);
+
   protected:
     void paintEvent(QPaintEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
 
   private slots:
     void onModelChanged();
@@ -28,4 +35,5 @@ class WBpmHistogram : public QWidget {
     QMap<int, int> m_buckets; // BPM bucket -> count
     bool m_minimized = false;
     int m_hoveredBucket = -1;
+    int m_highlightBucket = -1;
 };

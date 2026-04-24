@@ -40,8 +40,12 @@
 #include "library/export/libraryexporter.h"
 #endif
 #include "library/library_prefs.h"
+#include "library/trackcollection.h"
 #include "library/trackcollectionmanager.h"
 #include "mixer/playerinfo.h"
+#include "widget/wplaylistdashboard.h"
+#include "widget/wlibrary.h"
+#include "widget/wtracktableview.h"
 #include "mixer/playermanager.h"
 #include "recording/recordingmanager.h"
 #include "skin/legacy/launchimage.h"
@@ -108,7 +112,9 @@ MixxxMainWindow::MixxxMainWindow(std::shared_ptr<mixxx::CoreServices> pCoreServi
           m_inRebootMixxxView(false),
           m_pDeveloperToolsDlg(nullptr),
           m_pPrefDlg(nullptr),
-          m_toolTipsCfg(mixxx::preferences::Tooltips::On) {
+          m_toolTipsCfg(mixxx::preferences::Tooltips::On),
+          m_pBpmHistogramDock(nullptr),
+          m_pPlaylistDashboard(nullptr) {
     DEBUG_ASSERT(pCoreServices);
     // These depend on the settings
 #ifdef __LINUX__
@@ -182,6 +188,7 @@ void MixxxMainWindow::initializeQOpenGL() {
 #endif
 
 void MixxxMainWindow::initialize() {
+    auto pLibrary = m_pCoreServices->getLibrary();
     m_pCoreServices->getControlIndicatorTimer()->setLegacyVsyncEnabled(true);
 
     UserSettingsPointer pConfig = m_pCoreServices->getSettings();
@@ -453,6 +460,15 @@ void MixxxMainWindow::initialize() {
         // AutoDj is second from the top by default, all features collapsed).
         pLibrary->showAutoDJ();
     }
+
+    connect(pLibrary.get(), &Library::trackSelected, this, &MixxxMainWindow::slotTrackSelected);
+    connect(this, &MixxxMainWindow::skinLoaded, this, &MixxxMainWindow::slotSkinLoaded);
+
+    QAction* pToggleDashboard = new QAction(tr("Show Playlist Dashboard"), this);
+    pToggleDashboard->setCheckable(true);
+    pToggleDashboard->setChecked(false);
+    connect(pToggleDashboard, &QAction::toggled, this, &MixxxMainWindow::slotTogglePlaylistDashboard);
+    m_pMenuBar->addActionToViewMenu(pToggleDashboard);
 }
 
 MixxxMainWindow::~MixxxMainWindow() {
@@ -796,6 +812,59 @@ void MixxxMainWindow::slotUpdateWindowTitle(TrackPointer pTrack) {
     // Display a draggable proxy icon for the track in the title bar on
     // platforms that support it, e.g. macOS
     setWindowFilePath(filePath);
+}
+
+void MixxxMainWindow::slotTrackSelected(TrackPointer pTrack) {
+    if (m_pPlaylistDashboard) {
+        m_pPlaylistDashboard->setHighlightBpm(pTrack ? pTrack->getBpm() : -1.0);
+    }
+}
+
+void MixxxMainWindow::slotSkinLoaded() {
+    const auto libraries = findChildren<WLibrary*>();
+    for (auto* pWLibrary : libraries) {
+        WPlaylistDashboard* pDash = pWLibrary->getPlaylistDashboard();
+        if (pDash) {
+            m_pPlaylistDashboard = pDash;
+            auto pLibrary = m_pCoreServices->getLibrary();
+            connect(pLibrary.get(),
+                    &Library::showTrackModel,
+                    m_pPlaylistDashboard,
+                    &WPlaylistDashboard::setTrackModel,
+                    Qt::UniqueConnection);
+            connect(pLibrary.get(),
+                    &Library::enableCoverArtDisplay,
+                    m_pPlaylistDashboard,
+                    &WPlaylistDashboard::slotEnable,
+                    Qt::UniqueConnection);
+            connect(m_pPlaylistDashboard,
+                    &WPlaylistDashboard::bucketClicked,
+                    pLibrary.get(),
+                    &Library::selectTracksByBpm,
+                    Qt::UniqueConnection);
+        }
+    }
+}
+
+void MixxxMainWindow::slotTogglePlaylistDashboard(bool show) {
+    if (!m_pPlaylistDashboard) {
+        slotSkinLoaded();
+    }
+    if (m_pPlaylistDashboard) {
+        m_pPlaylistDashboard->setVisible(show);
+    }
+}
+
+void MixxxMainWindow::slotQueueTrackInAutoDj(TrackId trackId) {
+    if (!trackId.isValid()) {
+        return;
+    }
+    auto pLibrary = m_pCoreServices->getLibrary();
+    if (pLibrary) {
+        PlaylistDAO& dao = pLibrary->trackCollectionManager()->internalCollection()->getPlaylistDAO();
+        int autoDjPlaylistId = dao.getPlaylistIdFromName(QStringLiteral("Auto DJ"));
+        dao.appendTrackToPlaylist(trackId, autoDjPlaylistId);
+    }
 }
 
 void MixxxMainWindow::createMenuBar() {

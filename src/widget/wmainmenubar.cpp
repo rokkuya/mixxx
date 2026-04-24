@@ -236,6 +236,7 @@ void WMainMenuBar::initialize() {
     QMenu* pViewMenu = new QMenu(tr("&View"), this);
     connectMenuToSlotShowMenuBar(pViewMenu);
 #endif
+    m_pViewMenu = pViewMenu;
 
 #ifndef __APPLE__
     // Show menu bar
@@ -781,6 +782,12 @@ void WMainMenuBar::initialize() {
 void WMainMenuBar::onKeywheelChange(int state) {
     Q_UNUSED(state);
     m_pViewKeywheel->setChecked(false);
+}
+
+void WMainMenuBar::addActionToViewMenu(QAction* pAction) {
+    if (m_pViewMenu) {
+        m_pViewMenu->addAction(pAction);
+    }
 }
 
 void WMainMenuBar::onLibraryScanStarted() {

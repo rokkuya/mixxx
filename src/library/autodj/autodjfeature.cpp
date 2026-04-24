@@ -191,6 +191,7 @@ TreeItemModel* AutoDJFeature::sidebarModel() const {
 
 void AutoDJFeature::activate() {
     //qDebug() << "AutoDJFeature::activate()";
+    emit showTrackModel(m_pAutoDJProcessor->getTableModel());
     emit switchToView(m_viewName);
     emit disableSearch();
     emit enableCoverArtDisplay(true);
