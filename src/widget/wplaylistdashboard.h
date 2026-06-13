@@ -15,13 +15,25 @@ class WPlaylistDashboard : public QWidget, public WBaseWidget {
 
   signals:
     void bucketClicked(int bpm);
+    void selectTracksBpmClicked(int minBpm, int maxBpm);
+    void filterTracksBpmClicked(int minBpm, int maxBpm);
+    void clearFilterClicked();
     void trackDoubleClicked(TrackId trackId);
 
   public slots:
     void setHighlightBpm(double bpm);
     void slotEnable(bool enable);
 
+  protected:
+    void changeEvent(QEvent* event) override;
+
   private:
+    void updateLabelStyles();
+
+    QString m_currentTextColor;
+    QString m_currentTitleColor;
+    QString m_currentSecondaryColor;
+
     WBpmHistogram* m_pHistogram;
     WPlaylistStats* m_pStats;
     WAutoDjRecommendations* m_pRecommendations;

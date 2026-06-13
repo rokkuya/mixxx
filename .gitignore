@@ -68,4 +68,5 @@ src/test/**/*.actual
 res/qrc_mixxx.cc
 
 # Gemini
-/conductor
+conductor/
+.antigravitycli/

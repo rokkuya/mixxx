@@ -14,6 +14,7 @@ class WAutoDjRecommendations : public QWidget {
   public:
     explicit WAutoDjRecommendations(QWidget* parent = nullptr);
     void setTrackModel(QAbstractItemModel* model);
+    void updateStyles(const QString& textColor, const QString& titleColor, const QString& secondaryColor);
 
   private slots:
     void onModelChanged();
@@ -24,10 +25,11 @@ class WAutoDjRecommendations : public QWidget {
     QPointer<QAbstractItemModel> m_pModel;
     TrackModel* m_pTrackModel;
     
+    QLabel* m_pTitleLabel;
     QLabel* m_pMessageLabel;
     QLabel* m_pNextAboveLabel;
     QLabel* m_pNextBelowLabel;
-    QLabel* m_pMaxBpmLabel;
+    QLabel* m_pBestMatchLabel;
 
     ControlProxy* m_pAutoDjEnabled;
     QTimer m_updateTimer;

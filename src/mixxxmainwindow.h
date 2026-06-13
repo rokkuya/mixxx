@@ -81,6 +81,9 @@ class MixxxMainWindow : public QMainWindow {
     void slotSkinLoaded();
     void slotQueueTrackInAutoDj(TrackId trackId);
     void slotTogglePlaylistDashboard(bool show);
+    void slotFilterTracksByBpmRange(int minBpm, int maxBpm);
+    void slotClearBpmFilter();
+    void slotSelectTracksByBpmRange(int minBpm, int maxBpm);
 
     /// warn the user when inputs are not configured.
     void slotNoMicrophoneInputConfigured();
@@ -167,7 +170,6 @@ class MixxxMainWindow : public QMainWindow {
 
     mixxx::preferences::ScreenSaver m_inhibitScreensaver;
 
-    QDockWidget* m_pBpmHistogramDock;
     WPlaylistDashboard* m_pPlaylistDashboard;
 
     QSet<ControlObject*> m_skinCreatedControls;

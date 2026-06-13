@@ -1691,6 +1691,29 @@ void WTrackTableView::slotSelectTracksByBpm(int bpm) {
     }
 }
 
+void WTrackTableView::slotSelectTracksByBpmRange(int minBpm, int maxBpm) {
+    TrackModel* pTrackModel = getTrackModel();
+    QAbstractItemModel* pModel = model();
+    if (!pTrackModel || !pModel) {
+        return;
+    }
+
+    int bpmColumn = pTrackModel->columnIndexFromSortColumnId(TrackModel::SortColumnId::Bpm);
+    if (bpmColumn == -1) {
+        return;
+    }
+
+    selectionModel()->clear();
+    for (int i = 0; i < pModel->rowCount(); ++i) {
+        double trackBpm = pModel->data(pModel->index(i, bpmColumn)).toDouble();
+        int trackBpmInt = static_cast<int>(trackBpm);
+        if (trackBpmInt >= minBpm && trackBpmInt <= maxBpm) {
+            selectionModel()->select(pModel->index(i, 0),
+                    QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        }
+    }
+}
+
 void WTrackTableView::moveSelection(int delta) {
     QAbstractItemModel* pModel = model();
 

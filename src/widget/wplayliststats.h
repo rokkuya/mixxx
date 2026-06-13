@@ -12,6 +12,7 @@ class WPlaylistStats : public QWidget {
   public:
     explicit WPlaylistStats(QWidget* parent = nullptr);
     void setTrackModel(QAbstractItemModel* model);
+    void updateStyles(const QString& textColor, const QString& titleColor, const QString& secondaryColor);
 
   private slots:
     void onModelChanged();
@@ -20,6 +21,7 @@ class WPlaylistStats : public QWidget {
     void recalculate();
     QPointer<QAbstractItemModel> m_pModel;
     TrackModel* m_pTrackModel;
+    QLabel* m_pTitleLabel;
     QLabel* m_pMinLabel;
     QLabel* m_pMaxLabel;
     QLabel* m_pAvgLabel;

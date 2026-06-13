@@ -12,8 +12,8 @@ WPlaylistStats::WPlaylistStats(QWidget* parent)
     pLayout->setContentsMargins(10, 5, 10, 5);
     pLayout->setSpacing(5);
 
-    auto* pTitle = new QLabel(tr("<b>PLAYLIST STATS</b>"), this);
-    pLayout->addWidget(pTitle);
+    m_pTitleLabel = new QLabel(tr("<b>PLAYLIST STATS</b>"), this);
+    pLayout->addWidget(m_pTitleLabel);
 
     m_pMinLabel = new QLabel(this);
     m_pMaxLabel = new QLabel(this);
@@ -95,4 +95,12 @@ void WPlaylistStats::recalculate() {
     m_pMaxLabel->setText(tr("Max BPM: %1").arg(QString::number(max, 'f', 1)));
     m_pAvgLabel->setText(tr("Avg BPM: %1").arg(QString::number(avg, 'f', 1)));
     m_pMedianLabel->setText(tr("Median BPM: %1").arg(QString::number(median, 'f', 1)));
+}
+
+void WPlaylistStats::updateStyles(const QString& textColor, const QString& titleColor, const QString& /*secondaryColor*/) {
+    m_pTitleLabel->setStyleSheet(QStringLiteral("color: %1;").arg(titleColor));
+    m_pMinLabel->setStyleSheet(QStringLiteral("color: %1;").arg(textColor));
+    m_pMaxLabel->setStyleSheet(QStringLiteral("color: %1;").arg(textColor));
+    m_pAvgLabel->setStyleSheet(QStringLiteral("color: %1;").arg(textColor));
+    m_pMedianLabel->setStyleSheet(QStringLiteral("color: %1;").arg(textColor));
 }

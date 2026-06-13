@@ -115,7 +115,6 @@ MixxxMainWindow::MixxxMainWindow(std::shared_ptr<mixxx::CoreServices> pCoreServi
           m_pDeveloperToolsDlg(nullptr),
           m_pPrefDlg(nullptr),
           m_toolTipsCfg(mixxx::preferences::Tooltips::On),
-          m_pBpmHistogramDock(nullptr),
           m_pPlaylistDashboard(nullptr) {
     DEBUG_ASSERT(pCoreServices);
     // These depend on the settings
@@ -481,7 +480,8 @@ void MixxxMainWindow::initialize() {
 
     QAction* pToggleDashboard = new QAction(tr("Show Playlist Dashboard"), this);
     pToggleDashboard->setCheckable(true);
-    pToggleDashboard->setChecked(false);
+    bool showDashboard = pConfig->getValue<bool>(ConfigKey("[Library]", "show_playlist_dashboard"), false);
+    pToggleDashboard->setChecked(showDashboard);
     connect(pToggleDashboard, &QAction::toggled, this, &MixxxMainWindow::slotTogglePlaylistDashboard);
     m_pMenuBar->addActionToViewMenu(pToggleDashboard);
 }
@@ -857,6 +857,58 @@ void MixxxMainWindow::slotSkinLoaded() {
                     pLibrary.get(),
                     &Library::selectTracksByBpm,
                     Qt::UniqueConnection);
+            connect(m_pPlaylistDashboard,
+                    &WPlaylistDashboard::selectTracksBpmClicked,
+                    this,
+                    &MixxxMainWindow::slotSelectTracksByBpmRange,
+                    Qt::UniqueConnection);
+            connect(m_pPlaylistDashboard,
+                    &WPlaylistDashboard::filterTracksBpmClicked,
+                    this,
+                    &MixxxMainWindow::slotFilterTracksByBpmRange,
+                    Qt::UniqueConnection);
+            connect(m_pPlaylistDashboard,
+                    &WPlaylistDashboard::clearFilterClicked,
+                    this,
+                    &MixxxMainWindow::slotClearBpmFilter,
+                    Qt::UniqueConnection);
+
+            WTrackTableView* pTracksView = pWLibrary->getCurrentTrackTableView();
+            if (pTracksView && pTracksView->model()) {
+                m_pPlaylistDashboard->setTrackModel(pTracksView->model());
+            }
+        }
+    }
+}
+
+void MixxxMainWindow::slotFilterTracksByBpmRange(int minBpm, int maxBpm) {
+    auto pLibrary = m_pCoreServices->getLibrary();
+    if (pLibrary) {
+        QString query;
+        if (minBpm == maxBpm) {
+            query = QStringLiteral("bpm:%1").arg(minBpm);
+        } else {
+            query = QStringLiteral("bpm:%1-%2").arg(minBpm).arg(maxBpm);
+        }
+        emit pLibrary->search(query);
+        emit pLibrary->restoreSearch(query);
+    }
+}
+
+void MixxxMainWindow::slotClearBpmFilter() {
+    auto pLibrary = m_pCoreServices->getLibrary();
+    if (pLibrary) {
+        emit pLibrary->search(QString());
+        emit pLibrary->restoreSearch(QString());
+    }
+}
+
+void MixxxMainWindow::slotSelectTracksByBpmRange(int minBpm, int maxBpm) {
+    const auto libraries = findChildren<WLibrary*>();
+    for (auto* pWLibrary : libraries) {
+        WTrackTableView* pTracksView = pWLibrary->getCurrentTrackTableView();
+        if (pTracksView) {
+            pTracksView->slotSelectTracksByBpmRange(minBpm, maxBpm);
         }
     }
 }
@@ -867,6 +919,10 @@ void MixxxMainWindow::slotTogglePlaylistDashboard(bool show) {
     }
     if (m_pPlaylistDashboard) {
         m_pPlaylistDashboard->setVisible(show);
+    }
+    auto pConfig = m_pCoreServices->getSettings();
+    if (pConfig) {
+        pConfig->set(ConfigKey("[Library]", "show_playlist_dashboard"), ConfigValue(show));
     }
 }
 
